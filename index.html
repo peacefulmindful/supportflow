@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Support Ticket System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+    }
+    
+    .card {
+      transition: all 0.3s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    
+    .card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 0.375rem 0.75rem;
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    
+    .badge-open {
+      background-color: #dbeafe;
+      color: #0c4a6e;
+    }
+    
+    .badge-in-progress {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+    
+    .badge-resolved {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+    
+    .btn-primary {
+      background-color: #3b82f6;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-primary:hover {
+      background-color: #2563eb;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+    
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    
+    .btn-secondary {
+      background-color: #e5e7eb;
+      color: #374151;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-secondary:hover {
+      background-color: #d1d5db;
+      transform: translateY(-1px);
+    }
+    
+    .input-field {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 0.5rem;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    
+    .input-field:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .form-section {
+      animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .confirmation-popup {
+      animation: popIn 0.3s ease;
+    }
+    
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    
+    .spinner {
+      border: 3px solid #e5e7eb;
+      border-top: 3px solid #3b82f6;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .ticket-row {
+      transition: all 0.2s ease;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 1rem;
+      cursor: pointer;
+    }
+    
+    .ticket-row:hover {
+      background-color: #f9fafb;
+    }
+    
+    .status-indicator {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 0.5rem;
+    }
+    
+    .status-open {
+      background-color: #3b82f6;
+    }
+    
+    .status-in-progress {
+      background-color: #f59e0b;
+    }
+    
+    .status-resolved {
+      background-color: #10b981;
+    }
+    
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 50;
+      animation: fadeIn 0.2s ease;
+    }
+    
+    .modal-overlay.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 0.75rem;
+      max-width: 600px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: slideUp 0.3s ease;
+    }
+    
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .tab-btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-weight: 600;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s ease;
+      color: #6b7280;
+    }
+    
+    .tab-btn.active {
+      color: #3b82f6;
+      border-bottom-color: #3b82f6;
+    }
+    
+    .message-bubble {
+      padding: 1rem;
+      border-radius: 0.5rem;
+      margin-bottom: 0.75rem;
+      animation: slideIn 0.3s ease;
+    }
+    
+    .message-user {
+      background-color: #eff6ff;
+      border-left: 3px solid #3b82f6;
+    }
+    
+    .message-admin {
+      background-color: #f3f4f6;
+      border-left: 3px solid #6b7280;
+    }
+    
+    .message-meta {
+      font-size: 0.875rem;
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #9ca3af;
+    }
+    
+    .empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+    
+    @media (max-width: 768px) {
+      .card {
+        border-radius: 0.5rem;
+      }
+      
+      .btn-primary, .btn-secondary {
+        width: 100%;
+        padding: 0.875rem 1rem;
+      }
+      
+      .modal-content {
+        width: 95%;
+      }
+      
+      .tab-btn {
+        padding: 0.625rem 1rem;
+        font-size: 0.875rem;
+      }
+      
+      .ticket-row {
+        padding: 0.75rem 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <!-- Main Container -->
+  <div id="app" class="min-h-screen py-4 px-4 sm:px-6 lg:px-8">
+    <!-- Welcome Screen -->
+    <div id="welcomeScreen" class="max-w-2xl mx-auto">
+      <div class="text-center mb-8 form-section">
+        <div class="mb-6">
+          <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
+            <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            </svg>
+          </div>
+          <h1 class="text-4xl font-bold text-gray-900 mb-2">Support Center</h1>
+          <p class="text-gray-600 text-lg">We're here to help you</p>
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 form-section">
+        <!-- Customer Form -->
+        <button onclick="app.showCustomerForm()" class="p-8 bg-white rounded-lg card text-left hover:shadow-lg">
+          <div class="flex items-start mb-3">
+            <svg class="w-6 h-6 text-blue-600 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+            </svg>
+            <h2 class="text-xl font-bold text-gray-900">Submit a Ticket</h2>
+          </div>
+          <p class="text-gray-600 text-sm">Report an issue or ask for assistance</p>
+        </button>
+        
+        <!-- Admin Login -->
+        <button onclick="app.showAdminLogin()" class="p-8 bg-white rounded-lg card text-left hover:shadow-lg">
+          <div class="flex items-start mb-3">
+            <svg class="w-6 h-6 text-blue-600 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+            </svg>
+            <h2 class="text-xl font-bold text-gray-900">Admin Dashboard</h2>
+          </div>
+          <p class="text-gray-600 text-sm">Manage and respond to support tickets</p>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Customer Form Screen -->
+    <div id="customerFormScreen" class="max-w-2xl mx-auto" style="display: none;">
+      <div class="mb-6 form-section">
+        <button onclick="app.backToWelcome()" class="flex items-center text-blue-600 hover:text-blue-700 font-semibold">
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+          </svg>
+          Back
+        </button>
+      </div>
+      
+      <div class="bg-white rounded-lg p-6 sm:p-8 card form-section">
+        <h2 class="text-3xl font-bold text-gray-900 mb-2">Submit a Support Ticket</h2>
+        <p class="text-gray-600 mb-8">Tell us what's wrong, and we'll get back to you as soon as possible</p>
+        
+        <form id="ticketForm" onsubmit="app.submitTicket(event)">
+          <!-- Name -->
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Your Name</label>
+            <input type="text" id="customerName" class="input-field" placeholder="John Doe" required>
+          </div>
+          
+          <!-- Email -->
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Email Address</label>
+            <input type="email" id="customerEmail" class="input-field" placeholder="john@example.com" required>
+          </div>
+          
+          <!-- Category -->
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Issue Category</label>
+            <select id="issueCategory" class="input-field" required>
+              <option value="">Select a category</option>
+              <option value="billing">Billing & Payments</option>
+              <option value="account">Account & Login</option>
+              <option value="product">Product Issue</option>
+              <option value="feature">Feature Request</option>
+              <option value="bug">Bug Report</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          
+          <!-- Subject -->
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Subject</label>
+            <input type="text" id="ticketSubject" class="input-field" placeholder="Brief description of your issue" required>
+          </div>
+          
+          <!-- Message -->
+          <div class="mb-8">
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Message</label>
+            <textarea id="ticketMessage" class="input-field" rows="6" placeholder="Describe your issue in detail..." required></textarea>
+          </div>
+          
+          <button type="submit" class="btn-primary mb-4">Submit Ticket</button>
+          <button type="button" onclick="app.backToWelcome()" class="btn-secondary w-full">Cancel</button>
+        </form>
+      </div>
+    </div>
+    
+    <!-- Ticket Confirmation Screen -->
+    <div id="confirmationScreen" class="max-w-2xl mx-auto" style="display: none;">
+      <div class="bg-white rounded-lg p-6 sm:p-8 card confirmation-popup text-center">
+        <div class="mb-6">
+          <div class="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
+            <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+          <h2 class="text-3xl font-bold text-gray-900 mb-2">Ticket Submitted!</h2>
+          <p class="text-gray-600 mb-6">Thank you for reaching out. We've received your support request.</p>
+        </div>
+        
+        <div class="bg-blue-50 rounded-lg p-6 mb-8 border border-blue-200">
+          <p class="text-sm text-gray-600 mb-2">Your Ticket ID:</p>
+          <p class="text-3xl font-bold text-blue-600 mb-2" id="displayTicketId"></p>
+          <p class="text-xs text-gray-600">Save this ID to track your ticket</p>
+        </div>
+        
+        <div class="bg-gray-50 rounded-lg p-6 mb-8 text-left">
+          <h3 class="font-semibold text-gray-900 mb-4">What happens next?</h3>
+          <ul class="space-y-3">
+            <li class="flex items-start">
+              <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-600 text-white text-sm font-semibold mr-3 flex-shrink-0">1</span>
+              <span class="text-gray-700">We'll review your ticket and assign it to our support team</span>
+            </li>
+            <li class="flex items-start">
+              <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-600 text-white text-sm font-semibold mr-3 flex-shrink-0">2</span>
+              <span class="text-gray-700">You'll receive email updates as we investigate</span>
+            </li>
+            <li class="flex items-start">
+              <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-600 text-white text-sm font-semibold mr-3 flex-shrink-0">3</span>
+              <span class="text-gray-700">Most issues are resolved within 24-48 hours</span>
+            </li>
+          </ul>
+        </div>
+        
+        <button onclick="app.backToWelcome()" class="btn-primary mb-4">Back to Home</button>
+      </div>
+    </div>
+    
+    <!-- Admin Login Screen -->
+    <div id="adminLoginScreen" class="max-w-2xl mx-auto" style="display: none;">
+      <div class="mb-6 form-section">
+        <button onclick="app.backToWelcome()" class="flex items-center text-blue-600 hover:text-blue-700 font-semibold">
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+          </svg>
+          Back
+        </button>
+      </div>
+      
+      <div class="bg-white rounded-lg p-6 sm:p-8 card form-section">
+        <h2 class="text-3xl font-bold text-gray-900 mb-2">Admin Access</h2>
+        <p class="text-gray-600 mb-8">Enter the admin password to access the dashboard</p>
+        
+        <form onsubmit="app.adminLogin(event)">
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Password</label>
+            <input type="password" id="adminPassword" class="input-field" placeholder="Enter admin password" required>
+          </div>
+          
+          <button type="submit" class="btn-primary mb-4">Login</button>
+          <button type="button" onclick="app.backToWelcome()" class="btn-secondary w-full">Cancel</button>
+        </form>
+        
+        <p class="text-xs text-gray-500 mt-6 text-center">Demo password: admin123</p>
+      </div>
+    </div>
+    
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="max-w-7xl mx-auto" style="display: none;">
+      <!-- Header -->
+      <div class="mb-8 form-section flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900">Support Dashboard</h1>
+          <p class="text-gray-600 mt-1">Manage and respond to customer tickets</p>
+        </div>
+        <button onclick="app.adminLogout()" class="btn-secondary">Logout</button>
+      </div>
+      
+      <!-- Stats -->
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8 form-section">
+        <div class="bg-white rounded-lg p-6 card">
+          <p class="text-gray-600 text-sm font-semibold mb-2">Total Tickets</p>
+          <p class="text-3xl font-bold text-gray-900" id="statTotal">0</p>
+        </div>
+        <div class="bg-white rounded-lg p-6 card">
+          <p class="text-gray-600 text-sm font-semibold mb-2">Open</p>
+          <p class="text-3xl font-bold text-blue-600" id="statOpen">0</p>
+        </div>
+        <div class="bg-white rounded-lg p-6 card">
+          <p class="text-gray-600 text-sm font-semibold mb-2">In Progress</p>
+          <p class="text-3xl font-bold text-amber-600" id="statInProgress">0</p>
+        </div>
+        <div class="bg-white rounded-lg p-6 card">
+          <p class="text-gray-600 text-sm font-semibold mb-2">Resolved</p>
+          <p class="text-3xl font-bold text-green-600" id="statResolved">0</p>
+        </div>
+      </div>
+      
+      <!-- Filters and Search -->
+      <div class="bg-white rounded-lg p-4 sm:p-6 card mb-6 form-section">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Search -->
+          <div>
+            <input type="text" id="searchInput" placeholder="Search by ID, name, or subject..." class="input-field" onkeyup="app.filterTickets()">
+          </div>
+          
+          <!-- Status Filter -->
+          <div>
+            <select id="statusFilter" class="input-field" onchange="app.filterTickets()">
+              <option value="">All Status</option>
+              <option value="open">Open</option>
+              <option value="in-progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+          
+          <!-- Category Filter -->
+          <div>
+            <select id="categoryFilter" class="input-field" onchange="app.filterTickets()">
+              <option value="">All Categories</option>
+              <option value="billing">Billing & Payments</option>
+              <option value="account">Account & Login</option>
+              <option value="product">Product Issue</option>
+              <option value="feature">Feature Request</option>
+              <option value="bug">Bug Report</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Tickets List -->
+      <div class="bg-white rounded-lg card overflow-hidden form-section">
+        <div id="ticketsList" class="divide-y"></div>
+        <div id="emptyTickets" class="empty-state">
+          <div class="empty-state-icon">📭</div>
+          <p class="text-gray-600">No tickets found</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Ticket Detail Modal -->
+  <div id="ticketModal" class="modal-overlay" onclick="app.closeTicketModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="border-b p-6 flex justify-between items-start">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-900 mb-1" id="modalTicketId"></h2>
+          <p class="text-gray-600" id="modalTicketSubject"></p>
+        </div>
+        <button onclick="app.closeTicketModal()" class="text-gray-400 hover:text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="p-6">
+        <!-- Ticket Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 pb-6 border-b">
+          <div>
+            <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Customer</p>
+            <p class="text-gray-900 font-semibold" id="modalCustomerName"></p>
+            <p class="text-sm text-gray-600" id="modalCustomerEmail"></p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Status</p>
+            <div id="modalStatusBadge"></div>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Category</p>
+            <p class="text-gray-900 font-semibold capitalize" id="modalCategory"></p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Created</p>
+            <p class="text-gray-900 font-semibold" id="modalCreatedDate"></p>
+          </div>
+        </div>
+        
+        <!-- Original Message -->
+        <div class="mb-6 pb-6 border-b">
+          <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">Original Message</h3>
+          <p class="text-gray-700 leading-relaxed" id="modalOriginalMessage"></p>
+        </div>
+        
+        <!-- Conversation -->
+        <div class="mb-6">
+          <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">Conversation</h3>
+          <div id="conversationThread" class="space-y-3 mb-6 max-h-64 overflow-y-auto"></div>
+        </div>
+        
+        <!-- Status Update and Reply -->
+        <div class="space-y-4 pt-6 border-t">
+          <!-- Status Update -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Update Status</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="app.updateTicketStatus('open')" class="btn-secondary">Open</button>
+              <button type="button" onclick="app.updateTicketStatus('in-progress')" class="btn-secondary">In Progress</button>
+              <button type="button" onclick="app.updateTicketStatus('resolved')" class="btn-secondary">Resolved</button>
+            </div>
+          </div>
+          
+          <!-- Reply Form -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-900 mb-2">Reply to Customer</label>
+            <textarea id="replyMessage" class="input-field" rows="4" placeholder="Type your response here..."></textarea>
+            <button type="button" onclick="app.sendReply()" class="btn-primary mt-3">Send Reply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Application State
+    const app = {
+      currentUser: null,
+      currentTicket: null,
+      allTickets: [],
+      adminPassword: 'admin123',
+      
+      // Initialization
+      init() {
+        this.loadTickets();
+        this.updateStats();
+      },
+      
+      // Navigation
+      showCustomerForm() {
+        document.getElementById('welcomeScreen').style.display = 'none';
+        document.getElementById('customerFormScreen').style.display = 'block';
+      },
+      
+      showAdminLogin() {
+        document.getElementById('welcomeScreen').style.display = 'none';
+        document.getElementById('adminLoginScreen').style.display = 'block';
+      },
+      
+      backToWelcome() {
+        document.getElementById('welcomeScreen').style.display = 'block';
+        document.getElementById('customerFormScreen').style.display = 'none';
+        document.getElementById('adminLoginScreen').style.display = 'none';
+        document.getElementById('adminDashboard').style.display = 'none';
+        document.getElementById('confirmationScreen').style.display = 'none';
+        document.getElementById('ticketForm').reset();
+        document.getElementById('adminPassword').value = '';
+      },
+      
+      // Ticket Management
+      generateTicketId() {
+        const timestamp = Date.now().toString(36).toUpperCase();
+        const random = Math.random().toString(36).substring(2, 7).toUpperCase();
+        return `TKT-${timestamp}${random}`;
+      },
+      
+      submitTicket(event) {
+        event.preventDefault();
+        
+        const ticket = {
+          id: this.generateTicketId(),
+          name: document.getElementById('customerName').value,
+          email: document.getElementById('customerEmail').value,
+          category: document.getElementById('issueCategory').value,
+          subject: document.getElementById('ticketSubject').value,
+          message: document.getElementById('ticketMessage').value,
+          status: 'open',
+          createdAt: new Date().toISOString(),
+          responses: []
+        };
+        
+        this.allTickets.push(ticket);
+        this.saveTickets();
+        
+        document.getElementById('displayTicketId').textContent = ticket.id;
+        document.getElementById('customerFormScreen').style.display = 'none';
+        document.getElementById('confirmationScreen').style.display = 'block';
+      },
+      
+      saveTickets() {
+        localStorage.setItem('tickets', JSON.stringify(this.allTickets));
+      },
+      
+      loadTickets() {
+        const stored = localStorage.getItem('tickets');
+        this.allTickets = stored ? JSON.parse(stored) : [];
+      },
+      
+      // Admin Functions
+      adminLogin(event) {
+        event.preventDefault();
+        const password = document.getElementById('adminPassword').value;
+        
+        if (password === this.adminPassword) {
+          this.currentUser = 'admin';
+          document.getElementById('adminLoginScreen').style.display = 'none';
+          document.getElementById('adminDashboard').style.display = 'block';
+          this.displayTickets();
+          this.updateStats();
+        } else {
+          alert('Invalid password');
+        }
+      },
+      
+      adminLogout() {
+        this.currentUser = null;
+        this.currentTicket = null;
+        this.backToWelcome();
+      },
+      
+      displayTickets() {
+        const container = document.getElementById('ticketsList');
+        const emptyState = document.getElementById('emptyTickets');
+        
+        const filteredTickets = this.getFilteredTickets();
+        
+        if (filteredTickets.length === 0) {
+          container.innerHTML = '';
+          emptyState.style.display = 'block';
+          return;
+        }
+        
+        emptyState.style.display = 'none';
+        container.innerHTML = filteredTickets.map(ticket => `
+          <div class="ticket-row" onclick="app.openTicketDetail('${ticket.id}')">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center flex-1">
+                <span class="status-indicator status-${ticket.status}"></span>
+                <span class="font-bold text-gray-900">${ticket.id}</span>
+                <span class="badge badge-${ticket.status} ml-3">${this.formatStatus(ticket.status)}</span>
+              </div>
+              <span class="text-xs text-gray-500">${this.formatDate(ticket.createdAt)}</span>
+            </div>
+            <p class="text-gray-700 font-semibold mb-1">${this.escapeHtml(ticket.subject)}</p>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-gray-600">${this.escapeHtml(ticket.name)} &lt;${this.escapeHtml(ticket.email)}&gt;</span>
+              <span class="text-gray-500 capitalize">${ticket.category}</span>
+            </div>
+          </div>
+        `).join('');
+      },
+      
+      getFilteredTickets() {
+        let filtered = this.allTickets;
+        
+        const statusFilter = document.getElementById('statusFilter').value;
+        if (statusFilter) {
+          filtered = filtered.filter(t => t.status === statusFilter);
+        }
+        
+        const categoryFilter = document.getElementById('categoryFilter').value;
+        if (categoryFilter) {
+          filtered = filtered.filter(t => t.category === categoryFilter);
+        }
+        
+        const searchInput = document.getElementById('searchInput').value.toLowerCase();
+        if (searchInput) {
+          filtered = filtered.filter(t => 
+            t.id.toLowerCase().includes(searchInput) ||
+            t.name.toLowerCase().includes(searchInput) ||
+            t.subject.toLowerCase().includes(searchInput) ||
+            t.email.toLowerCase().includes(searchInput)
+          );
+        }
+        
+        return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      },
+      
+      filterTickets() {
+        this.displayTickets();
+      },
+      
+      openTicketDetail(ticketId) {
+        this.currentTicket = this.allTickets.find(t => t.id === ticketId);
+        if (!this.currentTicket) return;
+        
+        const statusClasses = {
+          'open': 'badge-open',
+          'in-progress': 'badge-in-progress',
+          'resolved': 'badge-resolved'
+        };
+        
+        document.getElementById('modalTicketId').textContent = this.currentTicket.id;
+        document.getElementById('modalTicketSubject').textContent = this.currentTicket.subject;
+        document.getElementById('modalCustomerName').textContent = this.currentTicket.name;
+        document.getElementById('modalCustomerEmail').textContent = this.currentTicket.email;
+        document.getElementById('modalCategory').textContent = this.currentTicket.category;
+        document.getElementById('modalCreatedDate').textContent = this.formatDate(this.currentTicket.createdAt);
+        document.getElementById('modalOriginalMessage').textContent = this.currentTicket.message;
+        
+        document.getElementById('modalStatusBadge').innerHTML = `
+          <span class="badge ${statusClasses[this.currentTicket.status]}">${this.formatStatus(this.currentTicket.status)}</span>
+        `;
+        
+        this.displayConversation();
+        document.getElementById('replyMessage').value = '';
+        document.getElementById('ticketModal').classList.add('active');
+      },
+      
+      closeTicketModal(event) {
+        if (event && event.target.id !== 'ticketModal') return;
+        document.getElementById('ticketModal').classList.remove('active');
+        this.currentTicket = null;
+      },
+      
+      displayConversation() {
+        const thread = document.getElementById('conversationThread');
+        
+        if (this.currentTicket.responses.length === 0) {
+          thread.innerHTML = '<p class="text-gray-600 text-sm">No responses yet</p>';
+          return;
+        }
+        
+        thread.innerHTML = this.currentTicket.responses.map(response => `
+          <div class="message-bubble ${response.isAdmin ? 'message-admin' : 'message-user'}">
+            <div class="message-meta">
+              <strong>${response.isAdmin ? 'Support Staff' : 'Customer'}</strong> • ${this.formatDateTime(response.timestamp)}
+            </div>
+            <p class="text-gray-700">${this.escapeHtml(response.text)}</p>
+          </div>
+        `).join('');
+      },
+      
+      sendReply() {
+        const message = document.getElementById('replyMessage').value.trim();
+        if (!message) {
+          alert('Please enter a message');
+          return;
+        }
+        
+        if (!this.currentTicket) return;
+        
+        this.currentTicket.responses.push({
+          text: message,
+          isAdmin: true,
+          timestamp: new Date().toISOString()
+        });
+        
+        this.saveTickets();
+        this.displayConversation();
+        document.getElementById('replyMessage').value = '';
+      },
+      
+      updateTicketStatus(status) {
+        if (!this.currentTicket) return;
+        
+        this.currentTicket.status = status;
+        this.saveTickets();
+        
+        const statusClasses = {
+          'open': 'badge-open',
+          'in-progress': 'badge-in-progress',
+          'resolved': 'badge-resolved'
+        };
+        
+        document.getElementById('modalStatusBadge').innerHTML = `
+          <span class="badge ${statusClasses[status]}">${this.formatStatus(status)}</span>
+        `;
+        
+        this.displayTickets();
+        this.updateStats();
+      },
+      
+      updateStats() {
+        const total = this.allTickets.length;
+        const open = this.allTickets.filter(t => t.status === 'open').length;
+        const inProgress = this.allTickets.filter(t => t.status === 'in-progress').length;
+        const resolved = this.allTickets.filter(t => t.status === 'resolved').length;
+        
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statOpen').textContent = open;
+        document.getElementById('statInProgress').textContent = inProgress;
+        document.getElementById('statResolved').textContent = resolved;
+      },
+      
+      // Utilities
+      formatStatus(status) {
+        const map = {
+          'open': 'Open',
+          'in-progress': 'In Progress',
+          'resolved': 'Resolved'
+        };
+        return map[status] || status;
+      },
+      
+      formatDate(isoString) {
+        const date = new Date(isoString);
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      },
+      
+      formatDateTime(isoString) {
+        const date = new Date(isoString);
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      },
+      
+      escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+    };
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
